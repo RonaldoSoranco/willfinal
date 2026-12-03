@@ -1,33 +1,81 @@
-import React, { useState } from "react";
-import { View, Text,  TextInput,  TouchableOpacity,  StyleSheet,  Alert, ActivityIndicator,} from "react-native";
+import React, { useState, useEffect } from "react";
+import Loja from "./src/Loja";
+import Detalhes from "./src/Detalhes";
+import Carrinho from "./src/Carrinho";
+import * as SecureStore from "expo-secure-store";
+
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from "react-native";
+
 import { fazerLogin, cadastrarUsuario } from "./src/api";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { CarrinhoProvider } from "./src/CarrinhoRepository";
+import { cores, ui } from "./src/estilosLoja";
 
-export default function App () {
+export type Rotas = {
+  Loja: undefined;
+  Detalhes: { id: number };
+  Carrinho: undefined;
+};
 
-const [cadastro, setCadastro] = useState(false);
-const [nome, setNome] = useState("");
-const [email, setEmail] = useState("");
-const [senha, setSenha] = useState("");
+const Stack = createNativeStackNavigator<Rotas>();
 
-const [carregando, setCarregando] = useState(false);
+export default function App() {
+  const [cadastro, setCadastro] = useState(false);
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [mensagem, setMensagem] = useState("");
+  const [contaCriada, setContaCriada] = useState(false);
 
-async function entrar() {
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    async function carregarToken() {
+      try {
+        const tokenSalvo = await SecureStore.getItemAsync("token");
+        setToken(tokenSalvo);
+      } catch {
+        setMensagem("Não foi possível restaurar a sessão. Entre novamente.");
+      }
+    }
+
+    carregarToken();
+  }, []);
+
+  async function entrar() {
+    setContaCriada(false);
     if (!email || !senha) {
-      Alert.alert("Atenção", "Preencha todos os campos.");
+      setMensagem("Preencha o e-mail e a senha.");
       return;
     }
 
     try {
       setCarregando(true);
+      setMensagem("");
 
       const dados = await fazerLogin(email, senha);
 
-      Alert.alert("Sucesso!");
+      if (Platform.OS !== "web") {
+        await SecureStore.setItemAsync("token", dados.token);
+      }
 
-      console.log("Token:", dados.token);
+      setToken(dados.token);
 
     } catch (erro) {
-      Alert.alert("Erro", (erro as Error).message);
+      setMensagem((erro as Error).message);
     } finally {
       setCarregando(false);
     }
@@ -35,16 +83,17 @@ async function entrar() {
 
   async function cadastrar() {
     if (!nome || !email || !senha) {
-      Alert.alert("Preencha todos os campos.");
+      setMensagem("Preencha todos os campos.");
       return;
     }
 
     try {
       setCarregando(true);
+      setMensagem("");
 
       await cadastrarUsuario(nome, email, senha);
 
-      Alert.alert("Sucesso!");
+      setContaCriada(true);
 
       setCadastro(false);
       setNome("");
@@ -52,123 +101,194 @@ async function entrar() {
       setSenha("");
 
     } catch (erro) {
-      Alert.alert("Erro", (erro as Error).message);
+      setMensagem((erro as Error).message);
     } finally {
       setCarregando(false);
     }
   }
 
+  async function sair() {
+    if (Platform.OS !== "web") {
+      await SecureStore.deleteItemAsync("token");
+    }
+
+    setToken(null);
+    setNome("");
+    setEmail("");
+    setSenha("");
+    setCadastro(false);
+    setMensagem("");
+    setContaCriada(false);
+  }
+
+  if (token) {
+    return (
+      <CarrinhoProvider>
+        <NavigationContainer>
+          <Stack.Navigator
+            initialRouteName="Loja"
+            screenOptions={{
+              headerStyle: { backgroundColor: cores.superficie },
+              headerTintColor: cores.marca,
+              headerTitleStyle: { color: cores.texto, fontWeight: "800" },
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: cores.fundo },
+            }}
+          >
+
+            <Stack.Screen
+              name="Loja"
+              options={{ headerShown: false }}
+            >
+              {() => (
+                <Loja token={token} sair={sair} />
+              )}
+            </Stack.Screen>
+
+            <Stack.Screen
+              name="Detalhes"
+              options={{ title: "Detalhes do produto" }}
+            >
+              {({ route }) => (
+                <Detalhes
+                  key={route.params.id}
+                  token={token}
+                  id={route.params.id}
+                  sair={sair}
+                />
+              )}
+            </Stack.Screen>
+
+            <Stack.Screen
+              name="Carrinho"
+              options={{ title: "Meu carrinho" }}
+            >
+              {() => (
+                <Carrinho token={token} sair={sair} />
+              )}
+            </Stack.Screen>
+
+          </Stack.Navigator>
+        </NavigationContainer>
+      </CarrinhoProvider>
+    );
+  }
+
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={ui.tela} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.painel}>
+          <View style={styles.marca}>
+            <Text style={styles.titulo}>Minha Loja</Text>
+          </View>
 
-      <Text style={styles.titulo}>Minha Loja</Text>
+          <View style={styles.formulario}>
+            <Text accessibilityRole="header" style={ui.titulo}>
+              {cadastro ? "Crie sua conta" : "Entre na sua conta"}
+            </Text>
 
-      <Text style={styles.subtitulo}>
-        {cadastro ? "Crie sua conta" : "Faça seu login"}
-      </Text>
+            {cadastro && (
+              <View style={styles.campo}>
+                <Text style={ui.nome}>Nome</Text>
+                <TextInput
+                  accessibilityLabel="Nome"
+                  style={styles.input}
+                  value={nome}
+                  onChangeText={setNome}
+                  autoComplete="name"
+                />
+              </View>
+            )}
 
-      {cadastro && (
-        <TextInput
-          style={styles.input}
-          placeholder="Seu nome"
-          value={nome}
-          onChangeText={setNome}
-        />
-      )}
+            <View style={styles.campo}>
+              <Text style={ui.nome}>E-mail</Text>
+              <TextInput
+                accessibilityLabel="E-mail"
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="E-mail"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
+            <View style={styles.campo}>
+              <Text style={ui.nome}>Senha</Text>
+              <TextInput
+                accessibilityLabel="Senha"
+                style={styles.input}
+                value={senha}
+                onChangeText={setSenha}
+                autoComplete={cadastro ? "new-password" : "current-password"}
+                secureTextEntry
+              />
+            </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Senha"
-        value={senha}
-        onChangeText={setSenha}
-        secureTextEntry
-      />
+            {!!mensagem && <Text accessibilityRole="alert" style={styles.erro}>{mensagem}</Text>}
+            {contaCriada && <Text accessibilityRole="alert" style={styles.sucesso}>Conta criada. Entre para acessar a loja.</Text>}
 
-      <TouchableOpacity
-        style={styles.botao}
-        onPress={cadastro ? cadastrar : entrar}
-        disabled={carregando}
-      >
-        {carregando ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.textoBotao}>
-            {cadastro ? "Criar conta" : "Entrar"}
-          </Text>
-        )}
-      </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[ui.botao, carregando && ui.desativado]}
+              onPress={cadastro ? cadastrar : entrar}
+              disabled={carregando}
+            >
+              {carregando ? (
+                <ActivityIndicator color={cores.superficie} />
+              ) : (
+                <Text style={ui.textoBotao}>{cadastro ? "Criar conta" : "Entrar na loja"}</Text>
+              )}
+            </TouchableOpacity>
 
-      <TouchableOpacity
-        onPress={() => setCadastro(!cadastro)}
-      >
-        <Text style={styles.alternar}>
-          {cadastro
-            ? "Já tem conta? Faça login"
-            : "Não tem conta? Cadastre-se"}
-        </Text>
-      </TouchableOpacity>
-
-    </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={carregando}
+              onPress={() => {
+                setCadastro(!cadastro);
+                setMensagem("");
+                setContaCriada(false);
+              }}
+            >
+              <Text style={[ui.link, ui.centro]}>
+                {cadastro ? "Já tem conta? Entre" : "Crie sua conta"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f2f2f2",
-    justifyContent: "center",
-    padding: 25,
+  container: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 48 },
+  painel: {
+    width: "100%",
+    maxWidth: 448,
+    alignSelf: "center",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.superficie,
+    overflow: "hidden",
   },
-
-  titulo: {
-    fontSize: 32,
-    fontWeight: "bold",
-    textAlign: "center",
-    color: "#222",
-  },
-
-  subtitulo: {
-    fontSize: 18,
-    textAlign: "center",
-    marginBottom: 30,
-    marginTop: 10,
-  },
-
+  marca: { backgroundColor: cores.marca, paddingHorizontal: 24, paddingVertical: 28 },
+  titulo: { fontSize: 32, fontWeight: "900", color: cores.superficie, letterSpacing: -0.7 },
+  formulario: { padding: 24, gap: 16 },
+  campo: { gap: 6 },
   input: {
-    backgroundColor: "#fff",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 15,
+    backgroundColor: cores.fundo,
+    color: cores.texto,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    borderRadius: 12,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     fontSize: 16,
   },
-
-  botao: {
-    backgroundColor: "#2563eb",
-    padding: 16,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 5,
-  },
-
-  textoBotao: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-
-  alternar: {
-    textAlign: "center",
-    marginTop: 25,
-    color: "#2563eb",
-    fontSize: 16,
-  },
+  erro: { color: cores.erro, fontSize: 14, lineHeight: 20 },
+  sucesso: { color: cores.sucesso, fontSize: 14, lineHeight: 20 },
 });
