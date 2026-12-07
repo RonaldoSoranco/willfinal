@@ -1,3 +1,4 @@
+import Botao from "./componentes/Botao";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { cores, formatarPreco, ui } from "./estilosLoja";
 
@@ -10,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
-  TouchableOpacity,
   Alert,
 } from "react-native";
 
@@ -96,7 +96,7 @@ async function adicionar() {
         {carregando ? <ActivityIndicator size="large" color={cores.marca} /> : (
           <>
             <Text style={[ui.apoio, ui.centro]}>{erro || "Produto indisponível."}</Text>
-            <TouchableOpacity onPress={carregarProduto}><Text style={ui.link}>Tentar novamente</Text></TouchableOpacity>
+            <Botao variante="link" onPress={carregarProduto} titulo="Tentar novamente" />
           </>
         )}
       </View>
@@ -128,16 +128,11 @@ async function adicionar() {
           )}
         </ScrollView>
         <View style={ui.rodape}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[ui.botao, desativado && ui.desativado]}
+          <Botao
             onPress={adicionar}
             disabled={desativado}
-          >
-            <Text style={ui.textoBotao}>
-              {adicionando ? "Adicionando…" : disponivel ? "Adicionar ao carrinho" : "Produto indisponível"}
-            </Text>
-          </TouchableOpacity>
+            titulo={adicionando ? "Adicionando…" : disponivel ? "Adicionar ao carrinho" : "Produto indisponível"}
+          />
         </View>
       </View>
     </SafeAreaView>

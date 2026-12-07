@@ -1,3 +1,5 @@
+import Botao from "./componentes/Botao";
+import CampoTexto from "./componentes/CampoTexto";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { cores, formatarPreco, ui } from "./estilosLoja";
 
@@ -9,10 +11,8 @@ import {
   FlatList,
   Image,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
-  TextInput,
   ScrollView,
 } from "react-native";
 
@@ -113,28 +113,26 @@ export default function Loja({ token, sair }: Props) {
         <View style={styles.cabecalhoInterno}>
           <View style={ui.linha}>
             <Text accessibilityRole="header" style={styles.titulo}>Minha Loja</Text>
-            <TouchableOpacity accessibilityRole="button" style={styles.carrinho} onPress={() => navigation.navigate("Carrinho")}>
+            <Botao
+              variante="personalizado"
+              style={styles.carrinho}
+              onPress={() => navigation.navigate("Carrinho")}
+            >
               <Text style={styles.acao}>Carrinho</Text>
               <Text style={styles.contador}>{carrinho?.quantidadeTotal ?? 0}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" onPress={sair} style={styles.sair}>
-              <Text style={styles.acao}>Sair</Text>
-            </TouchableOpacity>
+            </Botao>
+            <Botao variante="personalizado" onPress={sair} style={styles.sair} estiloTexto={styles.acao} titulo="Sair" />
           </View>
           <View style={styles.busca}>
-            <TextInput
-              accessibilityLabel="Buscar produtos"
-              style={styles.campo}
+            <CampoTexto
+              variante="busca"
               placeholder="Buscar produtos"
-              placeholderTextColor={cores.secundario}
               value={busca}
               onChangeText={setBusca}
               onSubmitEditing={carregarProdutos}
               returnKeyType="search"
             />
-            <TouchableOpacity accessibilityRole="button" onPress={carregarProdutos}>
-              <Text style={styles.buscar}>Buscar</Text>
-            </TouchableOpacity>
+            <Botao variante="personalizado" onPress={carregarProdutos} estiloTexto={styles.buscar} titulo="Buscar" />
           </View>
         </View>
       </View>
@@ -145,19 +143,18 @@ export default function Loja({ token, sair }: Props) {
             {[{ id: "", nome: "Todas" }, ...categorias].map((item) => {
               const ativo = categoria === item.id;
               return (
-                <TouchableOpacity
+                <Botao
                   key={item.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: ativo }}
+                  variante="personalizado"
                   style={[styles.filtro, ativo && styles.filtroAtivo]}
                   onPress={() => {
                     if (ativo) return;
                     prepararBusca();
                     setCategoria(item.id);
                   }}
-                >
-                  <Text style={[styles.rotuloFiltro, ativo && styles.acao]}>{item.nome}</Text>
-                </TouchableOpacity>
+                  titulo={item.nome}
+                  estiloTexto={[styles.rotuloFiltro, ativo && styles.acao]}
+                />
               );
             })}
           </ScrollView>
@@ -168,7 +165,7 @@ export default function Loja({ token, sair }: Props) {
         ) : erro ? (
           <View style={ui.estado}>
             <Text style={[ui.apoio, ui.centro]}>{erro}</Text>
-            <TouchableOpacity onPress={carregarProdutos}><Text style={ui.link}>Tentar novamente</Text></TouchableOpacity>
+            <Botao variante="link" onPress={carregarProdutos} titulo="Tentar novamente" />
           </View>
         ) : (
           <FlatList
@@ -186,8 +183,8 @@ export default function Loja({ token, sair }: Props) {
             }
             ListEmptyComponent={<View style={ui.cartao}><Text style={ui.apoio}>Nenhum produto encontrado.</Text></View>}
             renderItem={({ item }) => (
-              <TouchableOpacity
-                accessibilityRole="button"
+              <Botao
+                variante="personalizado"
                 style={styles.card}
                 onPress={() => navigation.navigate("Detalhes", { id: item.id })}
               >
@@ -197,7 +194,7 @@ export default function Loja({ token, sair }: Props) {
                   <Text style={ui.preco}>{formatarPreco(item.preco)}</Text>
                   <Text style={styles.verProduto}>Ver produto ›</Text>
                 </View>
-              </TouchableOpacity>
+              </Botao>
             )}
           />
         )}
@@ -215,7 +212,6 @@ const styles = StyleSheet.create({
   acao: { color: cores.superficie, fontWeight: "800" },
   sair: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   busca: { minHeight: 50, borderRadius: 14, backgroundColor: cores.superficie, flexDirection: "row", alignItems: "center" },
-  campo: { flex: 1, minHeight: 50, paddingHorizontal: 14, color: cores.texto, fontSize: 16 },
   buscar: { color: cores.marca, fontWeight: "800", padding: 14 },
   filtros: { backgroundColor: cores.fundo },
   filtrosConteudo: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },

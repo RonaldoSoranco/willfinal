@@ -1,4 +1,6 @@
-const API = process.env.EXPO_PUBLIC_API_URL;
+const API = (
+  process.env.EXPO_PUBLIC_API_URL?.trim() || "https://loja-api-wheat.vercel.app"
+).replace(/\/+$/, "");
 
 export type Usuario = {
 

@@ -1,3 +1,4 @@
+import Botao from "./componentes/Botao";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { cores, formatarPreco, ui } from "./estilosLoja";
 
@@ -8,7 +9,6 @@ import {
   Text,
   Image,
   FlatList,
-  TouchableOpacity,
   StyleSheet,
   Alert,
   ActivityIndicator,
@@ -210,9 +210,7 @@ export default function Carrinho({ token, sair }: Props) {
             }
           />
           <View style={ui.rodape}>
-            <TouchableOpacity accessibilityRole="button" style={ui.botao} onPress={() => navigation.goBack()}>
-              <Text style={ui.textoBotao}>Voltar para a loja</Text>
-            </TouchableOpacity>
+            <Botao onPress={() => navigation.goBack()} titulo="Voltar para a loja" />
           </View>
         </View>
       </SafeAreaView>
@@ -227,13 +225,9 @@ export default function Carrinho({ token, sair }: Props) {
             {carrinho ? "Seu carrinho está vazio" : "Carrinho ainda não carregado"}
           </Text>
           {carrinho ? (
-            <TouchableOpacity accessibilityRole="button" style={ui.botao} onPress={() => navigation.goBack()}>
-              <Text style={ui.textoBotao}>Ver produtos</Text>
-            </TouchableOpacity>
+            <Botao onPress={() => navigation.goBack()} titulo="Ver produtos" />
           ) : (
-            <TouchableOpacity accessibilityRole="button" onPress={carregarCarrinho} disabled={carregando}>
-              <Text style={ui.link}>{carregando ? "Carregando…" : "Tentar novamente"}</Text>
-            </TouchableOpacity>
+            <Botao variante="link" onPress={carregarCarrinho} disabled={carregando} titulo={carregando ? "Carregando…" : "Tentar novamente"} />
           )}
         </View>
       </SafeAreaView>
@@ -266,17 +260,31 @@ export default function Carrinho({ token, sair }: Props) {
                 <Text style={styles.subtotal}>{formatarPreco(item.subtotal)}</Text>
                 <View style={styles.acoesItem}>
                   <View style={styles.quantidade}>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Diminuir quantidade de ${item.nome}`} style={styles.ajuste} disabled={carregando} onPress={() => atualizar(item, item.quantidade - 1)}>
-                      <Text style={styles.operador}>−</Text>
-                    </TouchableOpacity>
+                    <Botao
+                      variante="personalizado"
+                      titulo="−"
+                      style={styles.ajuste}
+                      estiloTexto={styles.operador}
+                      disabled={carregando}
+                      onPress={() => atualizar(item, item.quantidade - 1)}
+                    />
                     <Text style={ui.nome}>{item.quantidade}</Text>
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Aumentar quantidade de ${item.nome}`} style={styles.ajuste} disabled={carregando} onPress={() => atualizar(item, item.quantidade + 1)}>
-                      <Text style={styles.operador}>+</Text>
-                    </TouchableOpacity>
+                    <Botao
+                      variante="personalizado"
+                      titulo="+"
+                      style={styles.ajuste}
+                      estiloTexto={styles.operador}
+                      disabled={carregando}
+                      onPress={() => atualizar(item, item.quantidade + 1)}
+                    />
                   </View>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remover ${item.nome}`} disabled={carregando} onPress={() => atualizar(item, 0)}>
-                    <Text style={styles.remover}>Remover</Text>
-                  </TouchableOpacity>
+                  <Botao
+                    variante="personalizado"
+                    titulo="Remover"
+                    estiloTexto={styles.remover}
+                    disabled={carregando}
+                    onPress={() => atualizar(item, 0)}
+                  />
                 </View>
               </View>
             </View>
@@ -289,7 +297,7 @@ export default function Carrinho({ token, sair }: Props) {
               ) : erroFormas ? (
                 <>
                   <Text style={ui.apoio}>{erroFormas}</Text>
-                  <TouchableOpacity onPress={carregarFormas}><Text style={ui.link}>Tentar novamente</Text></TouchableOpacity>
+                  <Botao variante="link" onPress={carregarFormas} titulo="Tentar novamente" />
                 </>
               ) : formas.length === 0 ? (
                 <Text style={ui.apoio}>Nenhuma forma de pagamento disponível.</Text>
@@ -297,10 +305,9 @@ export default function Carrinho({ token, sair }: Props) {
                 formas.map((forma) => {
                   const selecionado = pagamento === forma.id;
                   return (
-                    <TouchableOpacity
+                    <Botao
                       key={forma.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selecionado, disabled: carregando }}
+                      variante="personalizado"
                       disabled={carregando}
                       style={[styles.pagamento, selecionado && styles.pagamentoAtivo]}
                       onPress={() => setPagamento(forma.id)}
@@ -309,7 +316,7 @@ export default function Carrinho({ token, sair }: Props) {
                         {selecionado && <View style={styles.marcador} />}
                       </View>
                       <Text style={[ui.nome, ui.flex]}>{forma.nome}</Text>
-                    </TouchableOpacity>
+                    </Botao>
                   );
                 })
               )}
@@ -322,14 +329,11 @@ export default function Carrinho({ token, sair }: Props) {
             <Text style={[ui.nome, ui.flex]}>Total da compra</Text>
             <Text style={ui.preco}>{formatarPreco(carrinho.total)}</Text>
           </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[ui.botao, desativado && ui.desativado]}
+          <Botao
             disabled={desativado}
             onPress={finalizar}
-          >
-            <Text style={ui.textoBotao}>{carregando ? "Aguarde…" : "Finalizar compra"}</Text>
-          </TouchableOpacity>
+            titulo={carregando ? "Aguarde…" : "Finalizar compra"}
+          />
         </View>
       </View>
     </SafeAreaView>

@@ -1,3 +1,5 @@
+import Botao from "./src/componentes/Botao";
+import CampoTexto from "./src/componentes/CampoTexto";
 import React, { useState, useEffect } from "react";
 import Loja from "./src/Loja";
 import Detalhes from "./src/Detalhes";
@@ -7,10 +9,7 @@ import * as SecureStore from "expo-secure-store";
 import {
   View,
   Text,
-  TextInput,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -188,73 +187,52 @@ export default function App() {
             </Text>
 
             {cadastro && (
-              <View style={styles.campo}>
-                <Text style={ui.nome}>Nome</Text>
-                <TextInput
-                  accessibilityLabel="Nome"
-                  style={styles.input}
-                  value={nome}
-                  onChangeText={setNome}
-                  autoComplete="name"
-                />
-              </View>
+              <CampoTexto
+                rotulo="Nome"
+                value={nome}
+                onChangeText={setNome}
+                autoComplete="name"
+              />
             )}
 
-            <View style={styles.campo}>
-              <Text style={ui.nome}>E-mail</Text>
-              <TextInput
-                accessibilityLabel="E-mail"
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoComplete="email"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+            <CampoTexto
+              rotulo="E-mail"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
 
-            <View style={styles.campo}>
-              <Text style={ui.nome}>Senha</Text>
-              <TextInput
-                accessibilityLabel="Senha"
-                style={styles.input}
-                value={senha}
-                onChangeText={setSenha}
-                autoComplete={cadastro ? "new-password" : "current-password"}
-                secureTextEntry
-              />
-            </View>
+            <CampoTexto
+              rotulo="Senha"
+              value={senha}
+              onChangeText={setSenha}
+              autoComplete={cadastro ? "new-password" : "current-password"}
+              secureTextEntry
+            />
 
             {!!mensagem && <Text accessibilityRole="alert" style={styles.erro}>{mensagem}</Text>}
             {contaCriada && <Text accessibilityRole="alert" style={styles.sucesso}>Conta criada. Entre para acessar a loja.</Text>}
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[ui.botao, carregando && ui.desativado]}
+            <Botao
+              titulo={cadastro ? "Criar conta" : "Entrar na loja"}
               onPress={cadastro ? cadastrar : entrar}
-              disabled={carregando}
-            >
-              {carregando ? (
-                <ActivityIndicator color={cores.superficie} />
-              ) : (
-                <Text style={ui.textoBotao}>{cadastro ? "Criar conta" : "Entrar na loja"}</Text>
-              )}
-            </TouchableOpacity>
+              carregando={carregando}
+            />
 
-            <TouchableOpacity
-              accessibilityRole="button"
+            <Botao
+              variante="link"
               disabled={carregando}
               onPress={() => {
                 setCadastro(!cadastro);
                 setMensagem("");
                 setContaCriada(false);
               }}
-            >
-              <Text style={[ui.link, ui.centro]}>
-                {cadastro ? "Já tem conta? Entre" : "Crie sua conta"}
-              </Text>
-            </TouchableOpacity>
+              titulo={cadastro ? "Já tem conta? Entre" : "Crie sua conta"}
+              estiloTexto={ui.centro}
+            />
           </View>
         </View>
       </ScrollView>
@@ -277,18 +255,6 @@ const styles = StyleSheet.create({
   marca: { backgroundColor: cores.marca, paddingHorizontal: 24, paddingVertical: 28 },
   titulo: { fontSize: 32, fontWeight: "900", color: cores.superficie, letterSpacing: -0.7 },
   formulario: { padding: 24, gap: 16 },
-  campo: { gap: 6 },
-  input: {
-    backgroundColor: cores.fundo,
-    color: cores.texto,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    borderRadius: 12,
-    minHeight: 50,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
   erro: { color: cores.erro, fontSize: 14, lineHeight: 20 },
   sucesso: { color: cores.sucesso, fontSize: 14, lineHeight: 20 },
 });
